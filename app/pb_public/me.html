@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Musik – Mein Bereich</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="/me.html">S3 <span>Musik</span></a>
+  <nav><span class="lang"><button data-l="de">DE</button><button data-l="en">EN</button></span><button id="out"></button></nav>
+</div></div>
+<main class="wrap">
+  <h1 id="hello"></h1>
+  <p class="muted" id="cls"></p>
+  <h2 id="h-mod"></h2>
+  <div class="cards" id="mods"></div>
+  <h2 id="h-res"></h2>
+  <div id="res"></div>
+</main>
+<script type="module">
+import { requireLogin, list, logout, lang, esc } from "/assets/api.js";
+
+const me = requireLogin();
+const T = {
+  de: { hello: "Hallo", out: "Abmelden", mod: "Deine Module", res: "Dein Stand", none: "Noch keine Module freigeschaltet.",
+        nores: "Noch keine Ergebnisse. Starte ein Quiz!", open: "Öffnen", best: "Bestes Ergebnis", tries: ["Versuch", "Versuche"],
+        when: "Datum", module: "Modul", pts: "Punkte", kinds: { quiz: "Quiz", tool: "Werkzeug", factsheet: "Fact Sheet" } },
+  en: { hello: "Hello", out: "Log out", mod: "Your modules", res: "Your progress", none: "No modules unlocked yet.",
+        nores: "No results yet. Start a quiz!", open: "Open", best: "Best result", tries: ["attempt", "attempts"],
+        when: "Date", module: "Module", pts: "Points", kinds: { quiz: "Quiz", tool: "Tool", factsheet: "Fact sheet" } },
+};
+
+let modules = [], results = [];
+
+function paint() {
+  const L = lang.get(), t = T[L];
+  document.documentElement.lang = L;
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === L));
+  document.getElementById("out").textContent = t.out;
+  document.getElementById("hello").textContent = `${t.hello}, ${me.username}`;
+  document.getElementById("h-mod").textContent = t.mod;
+  document.getElementById("h-res").textContent = t.res;
+
+  // bestes Ergebnis je Modul
+  const best = {};
+  for (const r of results) {
+    const pct = r.max_score ? r.score / r.max_score : 0;
+    const b = (best[r.module] ||= { pct: 0, n: 0 });
+    b.pct = Math.max(b.pct, pct); b.n++;
+  }
+  document.getElementById("mods").innerHTML = modules.length ? modules.map((m) => {
+    const b = best[m.id];
+    const internal = m.url.startsWith("/");
+    const href = internal ? `/module.html?m=${encodeURIComponent(m.slug)}` : m.url;
+    return `<article class="card">
+      <div class="tag">${esc(t.kinds[m.kind] || m.kind)}</div>
+      <h3>${esc(m.title)}</h3>
+      <p>${esc(m.description)}</p>
+      ${b ? `<div class="muted" style="font-size:.85rem">${t.best}: ${Math.round(b.pct * 100)} % · ${b.n} ${t.tries[b.n === 1 ? 0 : 1]}</div>
+             <div class="meter"><i style="width:${Math.round(b.pct * 100)}%"></i></div>` : ""}
+      <a class="btn" href="${esc(href)}" ${internal ? "" : 'target="_blank" rel="noopener"'}>${t.open}</a>
+    </article>`;
+  }).join("") : `<p class="muted">${t.none}</p>`;
+
+  const byId = Object.fromEntries(modules.map((m) => [m.id, m]));
+  document.getElementById("res").innerHTML = results.length ? `<table>
+    <tr><th>${t.when}</th><th>${t.module}</th><th>${t.pts}</th></tr>
+    ${results.slice(0, 30).map((r) => `<tr>
+      <td>${new Date(r.created.replace(" ", "T")).toLocaleDateString(L)}</td>
+      <td>${esc(byId[r.module]?.title || "–")}</td>
+      <td>${r.score} / ${r.max_score}</td></tr>`).join("")}
+  </table>` : `<p class="muted">${t.nores}</p>`;
+}
+
+document.querySelectorAll(".lang button").forEach((b) => b.onclick = () => { lang.set(b.dataset.l); paint(); });
+document.getElementById("out").onclick = logout;
+
+const [mods, res, cls] = await Promise.all([
+  list("modules", { sort: "sort,title" }),
+  list("results", { sort: "-created" }),
+  me.class ? list("classes", { filter: `id="${me.class}"` }) : Promise.resolve([]),
+]);
+modules = mods; results = res;
+document.getElementById("cls").textContent = cls[0] ? `${cls[0].name} · ${cls[0].school_year}` : "";
+paint();
+</script>
+</body>
+</html>

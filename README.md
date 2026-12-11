@@ -12,10 +12,15 @@ Live: **https://s3-music.wir-fuer-lukas.com**
 
 Jedes Fact Sheet enthält Steckbrief, Hintergrund und Entstehung, musikalische Gestaltung, Wirkung und Entdeckungsfragen. Die Fragen verbinden das Notenblatt mit der Aufnahme: Wie findet man etwas in den Noten, wie hört man es?
 
+## Lernbereich mit Login
+
+Im Ordner [`app/`](app/README.md) liegt der Lernbereich: Schüler melden sich mit Teams-Kürzel und PIN an, machen Quizze und sehen ihren Stand. Module werden pro Klasse freigeschaltet, eigene Werkzeuge lassen sich über eine kleine Schnittstelle anbinden ([MODULES.md](app/MODULES.md)). Läuft mit PocketBase auf eigenem Server (zunächst n-1, später Hetzner).
+
 ## Aufbau
 
 ```
 index.html                 Startseite des Portals
+app/                       Lernbereich mit Login (PocketBase) – siehe app/README.md
 songs/<song>/              Webseiten (de.html, en.html) und Schüler-PDFs
 tools/build.py             erzeugt Webseiten und PDFs aus den Inhaltsdateien
 tools/content/             Inhalte je Sprache (Python-Dictionaries)

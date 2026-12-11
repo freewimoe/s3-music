@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz</title>
+<style>
+  :root { --navy: #2b2b52; --gold: #c9a227; --line: #dcdbe6; --ok: #2e7d4f; --bad: #b3261e; }
+  body { margin: 0; font-family: 'Segoe UI', 'DejaVu Sans', Arial, sans-serif; font-size: 17px; line-height: 1.5; color: #1d1d1d; background: #fff; }
+  .q { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.2rem 2rem; }
+  .progress { display: flex; gap: .3rem; margin-bottom: 1.2rem; }
+  .progress i { flex: 1; height: .4rem; border-radius: 99px; background: #ecebf4; }
+  .progress i.ok { background: var(--ok); } .progress i.bad { background: var(--bad); } .progress i.now { background: var(--gold); }
+  h2 { color: var(--navy); font-size: 1.25rem; margin: 0 0 1rem; }
+  .opts { display: grid; gap: .6rem; }
+  .opts button { text-align: left; font: inherit; padding: .75rem 1rem; border: 1.5px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; }
+  .opts button:hover:not(:disabled) { border-color: var(--navy); }
+  .opts button.right { border-color: var(--ok); background: #e9f5ee; }
+  .opts button.wrong { border-color: var(--bad); background: #fbeceb; }
+  .opts button:disabled { cursor: default; color: #1d1d1d; }
+  .explain { margin-top: 1rem; padding: .8rem 1rem; background: #f5f5f9; border-radius: 9px; }
+  .explain b { display: block; margin-bottom: .2rem; }
+  .next { margin-top: 1.2rem; font: inherit; background: var(--navy); color: #fff; border: 0; border-radius: 7px; padding: .6rem 1.2rem; cursor: pointer; }
+  .score { font-size: 3rem; color: var(--navy); font-weight: 700; margin: .5rem 0; }
+  .muted { color: #666; }
+</style>
+</head>
+<body>
+<div class="q" id="app"></div>
+<script>
+// Allgemeine Quiz-Engine: lädt sets/<name>.json und stellt Multiple-Choice-Fragen.
+// Spricht mit dem Host (module.html) über postMessage – siehe MODULES.md.
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const setName = (params.get("set") || "").replace(/[^a-z0-9-]/g, "");
+  let L = params.get("lang") === "en" ? "en" : "de";
+  const app = document.getElementById("app");
+  const inHost = window.parent !== window;
+  const host = (msg) => { if (inHost) window.parent.postMessage(msg, location.origin); };
+
+  const UI = {
+    de: { of: "von", next: "Weiter", finish: "Auswerten", right: "Richtig!", wrong: "Nicht ganz.", done: "Geschafft!",
+          points: "Punkte", again: "Nochmal", saved: "Dein Ergebnis ist gespeichert.", local: "Übungsmodus: Ergebnis wird nicht gespeichert." },
+    en: { of: "of", next: "Next", finish: "Finish", right: "Correct!", wrong: "Not quite.", done: "Done!",
+          points: "points", again: "Try again", saved: "Your result has been saved.", local: "Practice mode: result is not saved." },
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  let saved = false;
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window.parent || ev.origin !== location.origin) return;
+    if (ev.data?.type === "s3music:hello" && (ev.data.lang === "de" || ev.data.lang === "en")) L = ev.data.lang;
+    if (ev.data?.type === "s3music:saved") { saved = true; const n = document.getElementById("savenote"); if (n) n.textContent = UI[L].saved; }
+  });
+  host({ type: "s3music:ready" });
+
+  const set = await (await fetch(`sets/${setName}.json`)).json();
+  let order, i, answers;
+
+  function start() {
+    order = shuffle(set.questions.map((_, k) => k));
+    i = 0; answers = []; saved = false;
+    show();
+  }
+
+  function bar() {
+    return `<div class="progress">${order.map((_, k) =>
+      `<i class="${k < answers.length ? (answers[k].ok ? "ok" : "bad") : k === i ? "now" : ""}"></i>`).join("")}</div>`;
+  }
+
+  function show() {
+    const q = set.questions[order[i]], t = UI[L];
+    const opts = shuffle(q.options.map((o, k) => ({ text: o[L], right: k === 0 })));  // Option 0 ist richtig
+    app.innerHTML = `${bar()}
+      <div class="muted">${i + 1} ${t.of} ${order.length}</div>
+      <h2>${esc(q.q[L])}</h2>
+      <div class="opts">${opts.map((o, k) => `<button data-k="${k}">${esc(o.text)}</button>`).join("")}</div>
+      <div id="after"></div>`;
+    app.querySelectorAll(".opts button").forEach((b) => b.onclick = () => {
+      const pick = opts[+b.dataset.k];
+      answers.push({ id: q.id, ok: pick.right });
+      app.querySelectorAll(".opts button").forEach((x) => {
+        x.disabled = true;
+        if (opts[+x.dataset.k].right) x.classList.add("right");
+      });
+      if (!pick.right) b.classList.add("wrong");
+      const last = i === order.length - 1;
+      document.getElementById("after").innerHTML = `
+        <div class="explain"><b>${pick.right ? t.right : t.wrong}</b>${esc(q.explain[L])}</div>
+        <button class="next">${last ? t.finish : t.next}</button>`;
+      app.querySelector(".next").onclick = () => { if (last) finish(); else { i++; show(); } };
+      app.querySelector(".next").focus();
+    });
+  }
+
+  function finish() {
+    const t = UI[L], score = answers.filter((a) => a.ok).length;
+    host({ type: "s3music:result", item: "gesamt", score, max: answers.length,
+           data: { set: setName, answers: answers.map((a) => [a.id, a.ok ? 1 : 0]) } });
+    app.innerHTML = `${bar()}
+      <h2>${t.done}</h2>
+      <div class="score">${score} / ${answers.length}</div>
+      <div class="muted">${t.points}</div>
+      <p class="muted" id="savenote">${inHost ? "" : t.local}</p>
+      <button class="next" id="again">${t.again}</button>`;
+    document.getElementById("again").onclick = start;
+  }
+
+  document.title = set.title[L];
+  start();
+})();
+</script>
+</body>
+</html>

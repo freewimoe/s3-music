@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Musik – Modul</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="/me.html">S3 <span>Musik</span></a>
+  <nav><a href="/me.html" id="back">← Mein Bereich</a></nav>
+</div></div>
+<main class="wrap" style="padding-top:1rem">
+  <h1 id="title" style="font-size:1.3rem"></h1>
+  <iframe class="module" id="frame" title="Modul"></iframe>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+// Modul-Host
+// ----------
+// Ein Modul (Quiz, Kadenz-Werkstatt, Gehörbildung …) läuft hier in einem iframe.
+// Das Modul kennt weder Login noch Datenbank. Es spricht nur über postMessage:
+//
+//   Modul → Host   { type: "s3music:ready" }
+//   Host  → Modul  { type: "s3music:hello", lang: "de", username: "mollerfr" }
+//   Modul → Host   { type: "s3music:result", item: "frage-3", score: 1, max: 1, data: {...} }
+//
+// Der Host hängt die Person an und speichert das Ergebnis über die API.
+// Die Server-Regeln prüfen noch einmal: eigenes Konto, Modul freigeschaltet,
+// Punkte ≤ Maximum. Ein manipuliertes Modul kann also nichts Fremdes schreiben.
+
+import { requireLogin, list, saveResult, lang, esc } from "/assets/api.js";
+
+const me = requireLogin();
+const slug = new URLSearchParams(location.search).get("m") || "";
+const [mod] = await list("modules", { filter: `slug="${slug.replace(/[^a-z0-9-]/g, "")}"` });
+const L = lang.get();
+document.getElementById("back").textContent = L === "en" ? "← My area" : "← Mein Bereich";
+
+if (!mod) {
+  document.getElementById("title").textContent = L === "en" ? "Module not available." : "Dieses Modul ist (noch) nicht freigeschaltet.";
+  document.getElementById("frame").remove();
+} else {
+  document.title = "S3 Musik – " + mod.title;
+  document.getElementById("title").textContent = mod.title;
+  const frame = document.getElementById("frame");
+  const src = new URL(mod.url, location.origin);
+  src.searchParams.set("lang", L);
+  frame.src = src.href;
+
+  const toast = (text) => {
+    const el = document.getElementById("toast");
+    el.textContent = text; el.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2500);
+  };
+
+  window.addEventListener("message", async (ev) => {
+    // nur Nachrichten aus GENAU diesem iframe und von seinem Ursprung annehmen
+    if (ev.source !== frame.contentWindow || ev.origin !== src.origin) return;
+    const msg = ev.data || {};
+    if (msg.type === "s3music:ready") {
+      frame.contentWindow.postMessage({ type: "s3music:hello", lang: L, username: me.username }, src.origin);
+    }
+    if (msg.type === "s3music:result") {
+      try {
+        await saveResult({
+          module: mod.id,
+          item: String(msg.item || "").slice(0, 80),
+          score: Number(msg.score) || 0,
+          max_score: Number(msg.max) || 0,
+          data: msg.data ?? null,
+        });
+        toast(L === "en" ? "Result saved ✓" : "Ergebnis gespeichert ✓");
+        frame.contentWindow.postMessage({ type: "s3music:saved", item: msg.item }, src.origin);
+      } catch (e) {
+        toast((L === "en" ? "Could not save: " : "Speichern fehlgeschlagen: ") + e.message);
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

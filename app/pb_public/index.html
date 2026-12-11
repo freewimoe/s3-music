@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Musik – Anmelden</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="/">S3 <span>Musik</span></a>
+  <nav class="lang" aria-label="Sprache"><button data-l="de">DE</button><button data-l="en">EN</button></nav>
+</div></div>
+
+<form class="login" id="f" autocomplete="off">
+  <h1 data-t="title"></h1>
+  <p class="muted" data-t="intro"></p>
+  <label for="u" data-t="user"></label>
+  <input id="u" name="u" required autocapitalize="none" spellcheck="false" placeholder="mollerfr">
+  <label for="p" data-t="pin"></label>
+  <input id="p" name="p" class="pin" required inputmode="numeric" pattern="[0-9]{4,}" maxlength="12" type="password" placeholder="••••">
+  <button class="btn" id="go" data-t="go"></button>
+  <div class="msg" id="msg" role="status"></div>
+</form>
+
+<script type="module">
+import { login, auth, lang } from "/assets/api.js";
+
+const T = {
+  de: { title: "Anmelden", intro: "Mit deinem Teams-Kürzel (der Teil vor dem @) und deiner 4-stelligen PIN.",
+        user: "Kürzel", pin: "PIN", go: "Anmelden", wrong: "Kürzel oder PIN stimmen nicht.",
+        locked: "Zu viele falsche Versuche. Warte 15 Minuten oder frag deine Lehrkraft.", net: "Server nicht erreichbar." },
+  en: { title: "Log in", intro: "With your Teams username (the part before the @) and your 4-digit PIN.",
+        user: "Username", pin: "PIN", go: "Log in", wrong: "Username or PIN is wrong.",
+        locked: "Too many wrong attempts. Wait 15 minutes or ask your teacher.", net: "Server not reachable." },
+};
+function paint() {
+  const t = T[lang.get()];
+  document.documentElement.lang = lang.get();
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t[el.dataset.t]));
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === lang.get()));
+}
+document.querySelectorAll(".lang button").forEach((b) => b.onclick = () => { lang.set(b.dataset.l); paint(); });
+paint();
+
+const next = new URLSearchParams(location.search).get("next");
+const target = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+function home(rec) { location.href = target || (rec.role === "teacher" ? "/teacher.html" : "/me.html"); }
+if (auth.valid()) home(auth.user());
+
+document.getElementById("f").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const msg = document.getElementById("msg"), btn = document.getElementById("go"), t = T[lang.get()];
+  msg.textContent = ""; msg.className = "msg"; btn.disabled = true;
+  try {
+    home(await login(document.getElementById("u").value, document.getElementById("p").value));
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = e.status === 429 ? t.locked : e.status ? t.wrong : t.net;
+    btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>

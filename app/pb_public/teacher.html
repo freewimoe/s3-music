@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Musik – Lehrer-Übersicht</title>
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+  td.pct { text-align: center; font-variant-numeric: tabular-nums; }
+  td.pct.hi { background: #e9f5ee; } td.pct.mid { background: #fdf6e0; } td.pct.lo { background: #fbeceb; }
+  select { font: inherit; padding: .35rem .5rem; }
+  .row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="/teacher.html">S3 <span>Musik</span> · Lehrkraft</a>
+  <nav><a href="/_/" target="_blank" rel="noopener">Admin (Freischalten, Konten)</a><button id="out">Abmelden</button></nav>
+</div></div>
+<main class="wrap">
+  <h1>Stand der Klasse</h1>
+  <div class="row">
+    <label>Klasse <select id="cls"></select></label>
+    <span class="muted" id="info"></span>
+  </div>
+  <h2>Bestes Ergebnis je Modul</h2>
+  <div id="grid"></div>
+  <h2>Freigeschaltete Module</h2>
+  <div id="unlocks"></div>
+  <p class="muted">Freischalten und Konten verwalten geht im Admin-Bereich: Sammlung <b>class_modules</b> → neuer Eintrag mit Klasse, Modul und optional Datum.</p>
+</main>
+<script type="module">
+import { requireLogin, list, logout, esc } from "/assets/api.js";
+
+const me = requireLogin();
+if (me.role !== "teacher") location.href = "/me.html";
+document.getElementById("out").onclick = logout;
+
+const [classes, modules] = await Promise.all([
+  list("classes", { sort: "-school_year,name" }),
+  list("modules", { sort: "sort,title" }),
+]);
+const sel = document.getElementById("cls");
+sel.innerHTML = classes.map((c) => `<option value="${c.id}">${esc(c.name)} (${esc(c.school_year)})</option>`).join("");
+sel.onchange = () => show(sel.value);
+if (classes.length) show(classes[0].id);
+
+async function show(classId) {
+  const [students, unlocks] = await Promise.all([
+    list("users", { filter: `class="${classId}" && role="student"`, sort: "username" }),
+    list("class_modules", { filter: `class="${classId}"`, expand: "module" }),
+  ]);
+  // Ergebnisse der Klasse über die Relation user.class filtern
+  const results = await list("results", { filter: `user.class="${classId}"`, perPage: 1000 });
+  const best = {};
+  for (const r of results) {
+    const k = r.user + "|" + r.module, p = r.max_score ? r.score / r.max_score : 0;
+    best[k] = Math.max(best[k] ?? 0, p);
+  }
+  const unlockedIds = new Set(unlocks.map((u) => u.module));
+  const cols = modules.filter((m) => unlockedIds.has(m.id) && m.kind !== "factsheet");
+  document.getElementById("info").textContent = `${students.length} Schüler · ${results.length} Ergebnisse`;
+
+  document.getElementById("grid").innerHTML = students.length && cols.length ? `<table>
+    <tr><th>Kürzel</th>${cols.map((m) => `<th>${esc(m.title)}</th>`).join("")}</tr>
+    ${students.map((s) => `<tr><td>${esc(s.username)}</td>${cols.map((m) => {
+      const p = best[s.id + "|" + m.id];
+      if (p === undefined) return `<td class="pct">–</td>`;
+      const cls = p >= .8 ? "hi" : p >= .5 ? "mid" : "lo";
+      return `<td class="pct ${cls}">${Math.round(p * 100)} %</td>`;
+    }).join("")}</tr>`).join("")}
+  </table>` : `<p class="muted">Noch keine Schüler oder keine freigeschalteten Module mit Ergebnissen.</p>`;
+
+  document.getElementById("unlocks").innerHTML = unlocks.length ? `<table>
+    <tr><th>Modul</th><th>Freigeschaltet ab</th></tr>
+    ${unlocks.map((u) => `<tr><td>${esc(u.expand?.module?.title || "?")}</td>
+      <td>${u.unlocked_at ? new Date(u.unlocked_at.replace(" ", "T")).toLocaleString("de-DE") : "sofort"}</td></tr>`).join("")}
+  </table>` : `<p class="muted">Für diese Klasse ist noch nichts freigeschaltet.</p>`;
+}
+</script>
+</body>
+</html>

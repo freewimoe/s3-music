@@ -1,0 +1,29 @@
+[Unit]
+Description=S3 Musik (PocketBase)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=s3music
+Group=s3music
+WorkingDirectory=/opt/s3-music
+ExecStart=/opt/s3-music/pocketbase serve \
+  --http=127.0.0.1:__PORT__ \
+  --dir=/opt/s3-music/pb_data \
+  --migrationsDir=/opt/s3-music/repo/app/pb_migrations \
+  --hooksDir=/opt/s3-music/repo/app/pb_hooks \
+  --publicDir=/opt/s3-music/repo/app/pb_public
+Restart=on-failure
+RestartSec=5
+
+# Härtung: der Dienst darf nur in pb_data schreiben
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/s3-music/pb_data
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

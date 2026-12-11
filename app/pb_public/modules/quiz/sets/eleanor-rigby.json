@@ -1,0 +1,116 @@
+{
+  "title": { "de": "Quiz: Eleanor Rigby", "en": "Quiz: Eleanor Rigby" },
+  "_hinweis": "Die erste Option ist jeweils die richtige; die Engine mischt sie.",
+  "questions": [
+    {
+      "id": "besetzung",
+      "q": { "de": "Welche Instrumente hört man in „Eleanor Rigby“?", "en": "Which instruments do you hear in “Eleanor Rigby”?" },
+      "options": [
+        { "de": "Acht Streicher: ein Doppel-Streichquartett", "en": "Eight strings: a double string quartet" },
+        { "de": "E-Gitarre, Bass und Schlagzeug", "en": "Electric guitar, bass and drums" },
+        { "de": "Klavier und Orgel", "en": "Piano and organ" },
+        { "de": "Ein Bläserquintett", "en": "A wind quintet" }
+      ],
+      "explain": { "de": "4 Violinen, 2 Bratschen, 2 Celli – kein Beatle spielt ein Instrument.", "en": "4 violins, 2 violas, 2 cellos – no Beatle plays an instrument." }
+    },
+    {
+      "id": "album",
+      "q": { "de": "Auf welchem Album erschien der Song 1966?", "en": "On which album was the song released in 1966?" },
+      "options": [
+        { "de": "Revolver", "en": "Revolver" },
+        { "de": "Abbey Road", "en": "Abbey Road" },
+        { "de": "Help!", "en": "Help!" },
+        { "de": "Let It Be", "en": "Let It Be" }
+      ],
+      "explain": { "de": "„Revolver“ erschien am 5. August 1966, zeitgleich mit der Single.", "en": "“Revolver” came out on 5 August 1966, together with the single." }
+    },
+    {
+      "id": "arrangeur",
+      "q": { "de": "Wer schrieb das Arrangement für die Streicher?", "en": "Who wrote the string arrangement?" },
+      "options": [
+        { "de": "George Martin, der Produzent", "en": "George Martin, the producer" },
+        { "de": "John Lennon", "en": "John Lennon" },
+        { "de": "Ringo Starr", "en": "Ringo Starr" },
+        { "de": "Bernard Herrmann", "en": "Bernard Herrmann" }
+      ],
+      "explain": { "de": "George Martin arrangierte und dirigierte die acht Streicher.", "en": "George Martin arranged and conducted the eight string players." }
+    },
+    {
+      "id": "vorbild",
+      "q": { "de": "Welche Filmmusik war das Vorbild für die harten Streicherschläge?", "en": "Which film score inspired the hard string stabs?" },
+      "options": [
+        { "de": "Bernard Herrmanns Musik zu Hitchcocks „Psycho“", "en": "Bernard Herrmann’s music for Hitchcock’s “Psycho”" },
+        { "de": "Die Musik zu „Der weiße Hai“", "en": "The music for “Jaws”" },
+        { "de": "Die Musik zu „Star Wars“", "en": "The music for “Star Wars”" },
+        { "de": "Die Musik zu „The Sound of Music“", "en": "The music for “The Sound of Music”" }
+      ],
+      "explain": { "de": "„Psycho“ (1960) ist berühmt für kurze, scharfe Streicherakzente.", "en": "“Psycho” (1960) is famous for short, sharp string accents." }
+    },
+    {
+      "id": "tonart",
+      "q": { "de": "Ein Kreuz als Vorzeichen, Schlussakkord Em – welche Tonart?", "en": "One sharp in the key signature, final chord Em – which key?" },
+      "options": [
+        { "de": "e-Moll", "en": "E minor" },
+        { "de": "G-Dur", "en": "G major" },
+        { "de": "C-Dur", "en": "C major" },
+        { "de": "a-Moll", "en": "A minor" }
+      ],
+      "explain": { "de": "Ein Kreuz passt zu G-Dur und e-Moll. Der Schlussakkord Em entscheidet: e-Moll.", "en": "One sharp fits G major and E minor. The final chord Em decides: E minor." }
+    },
+    {
+      "id": "staccato",
+      "q": { "de": "Was bedeuten die Punkte über den Akkorden (Staccato)?", "en": "What do the dots above the chords (staccato) mean?" },
+      "options": [
+        { "de": "Kurz und abgesetzt spielen", "en": "Play short and detached" },
+        { "de": "Gebunden spielen", "en": "Play smoothly connected" },
+        { "de": "Lauter werden", "en": "Get louder" },
+        { "de": "Langsamer werden", "en": "Slow down" }
+      ],
+      "explain": { "de": "Die Streicher spielen kurze, harte Schläge – sie ersetzen das Schlagzeug.", "en": "The strings play short, hard stabs – they replace the drums." }
+    },
+    {
+      "id": "akkorde",
+      "q": { "de": "Wie viele verschiedene Akkorde hat die Strophe?", "en": "How many different chords does the verse have?" },
+      "options": [
+        { "de": "Zwei: e-Moll und C-Dur", "en": "Two: E minor and C major" },
+        { "de": "Einen", "en": "One" },
+        { "de": "Vier", "en": "Four" },
+        { "de": "Sieben", "en": "Seven" }
+      ],
+      "explain": { "de": "Die Harmonik kreist auf der Stelle – wie Eleanors Leben.", "en": "The harmony goes round in circles – like Eleanor’s life." }
+    },
+    {
+      "id": "dorisch",
+      "q": { "de": "In der Strophe singt McCartney cis statt c. Wie nennt man diese Tonleiter-Farbe?", "en": "In the verse McCartney sings C sharp instead of C. What is this scale colour called?" },
+      "options": [
+        { "de": "Dorisch", "en": "Dorian" },
+        { "de": "Dur", "en": "Major" },
+        { "de": "Ganztonleiter", "en": "Whole-tone scale" },
+        { "de": "Pentatonik", "en": "Pentatonic" }
+      ],
+      "explain": { "de": "Die erhöhte 6. Stufe (cis in e-Moll) ist typisch für die dorische Kirchentonart.", "en": "The raised 6th degree (C♯ in E minor) is typical of the Dorian church mode." }
+    },
+    {
+      "id": "lamento",
+      "q": { "de": "Im Refrain sinkt eine Linie: d – cis – c – h. Wie bewegt sie sich?", "en": "In the chorus a line sinks: D – C♯ – C – B. How does it move?" },
+      "options": [
+        { "de": "Chromatisch abwärts, in Halbtonschritten", "en": "Chromatically downwards, in semitones" },
+        { "de": "In Ganztonschritten aufwärts", "en": "Upwards in whole tones" },
+        { "de": "In großen Sprüngen", "en": "In large leaps" },
+        { "de": "Sie bleibt auf einem Ton", "en": "It stays on one note" }
+      ],
+      "explain": { "de": "Eine chromatisch fallende Linie steht seit dem Barock für Klage („Lamento“).", "en": "Since the Baroque, a chromatically falling line stands for lament (“lamento”)." }
+    },
+    {
+      "id": "strophenlied",
+      "q": { "de": "Im Notenblatt stehen drei Textzeilen unter einer Melodie. Warum?", "en": "The score shows three lines of lyrics under one melody. Why?" },
+      "options": [
+        { "de": "Alle drei Strophen haben dieselbe Musik", "en": "All three verses have the same music" },
+        { "de": "Drei Personen singen gleichzeitig", "en": "Three people sing at the same time" },
+        { "de": "Man darf sich eine Strophe aussuchen", "en": "You may choose one verse" },
+        { "de": "Es ist ein Druckfehler", "en": "It is a printing mistake" }
+      ],
+      "explain": { "de": "Das ist das Strophenprinzip: gleiche Musik, neuer Text.", "en": "This is strophic form: same music, new lyrics." }
+    }
+  ]
+}

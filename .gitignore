@@ -5,3 +5,7 @@ teacher/
 sources/
 *.docx
 __pycache__/
+# Backend: Datenbank und Zugangsdaten nie ins Repo
+app/pb_data/
+pb_data/
+*-pins.csv
