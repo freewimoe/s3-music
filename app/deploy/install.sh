@@ -16,6 +16,8 @@ PB_VERSION="${PB_VERSION:-0.40.6}"
 REPO_URL="${REPO_URL:-https://github.com/freewimoe/s3-music.git}"
 BASE=/opt/s3-music
 PORT="${PORT:-8090}"
+# n-1 hinter Cloudflare Tunnel: CF-Connecting-IP · Hetzner hinter Caddy: X-Forwarded-For
+PROXY_HEADER="${PROXY_HEADER:-CF-Connecting-IP}"
 
 case "$(uname -m)" in
   x86_64)  ARCH=amd64 ;;
@@ -44,7 +46,7 @@ fi
 chown -R s3music:s3music "$BASE"
 chmod 700 "$BASE/pb_data"
 
-sed "s/__PORT__/${PORT}/" "$BASE/repo/app/deploy/s3-music.service" > /etc/systemd/system/s3-music.service
+sed -e "s/__PORT__/${PORT}/" -e "s/__PROXY_HEADER__/${PROXY_HEADER}/" "$BASE/repo/app/deploy/s3-music.service" > /etc/systemd/system/s3-music.service
 systemctl daemon-reload
 systemctl enable --now s3-music
 systemctl restart s3-music
@@ -57,6 +59,6 @@ Fertig. Der Server läuft lokal auf http://127.0.0.1:${PORT}
 Nächste Schritte:
   1. Admin-Konto anlegen:
        sudo -u s3music $BASE/pocketbase superuser upsert DEINE@MAIL 'langes-passwort' --dir $BASE/pb_data
-  2. Von außen erreichbar machen (siehe app/README.md: Cloudflare Tunnel oder Caddy)
+  2. Von außen erreichbar machen: sudo bash $BASE/repo/app/deploy/cloudflared-setup.sh
   3. Backups einschalten: Admin → Settings → Backups (z. B. täglich 03:00, 14 behalten)
 EOF

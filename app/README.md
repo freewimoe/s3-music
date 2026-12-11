@@ -9,11 +9,11 @@ Technik: [PocketBase](https://pocketbase.io) (ein Programm: Datenbank SQLite, RE
 ```
 app/
   pb_migrations/   Datenmodell und API-Regeln (versioniert, werden beim Start angewendet)
-  pb_hooks/        Server-Logik in JavaScript: Kontosperre nach 5 falschen PINs
+  pb_hooks/        Server-Logik in JavaScript: Kontosperre, echte IP hinter dem Proxy
   pb_public/       Oberfläche: Login, Mein Bereich, Modul-Host, Lehrer-Übersicht
     modules/quiz/  Quiz-Engine + Fragensätze (sets/*.json)
   tools/           create_accounts.py (Konten aus CSV), test_rules.py (Regeltests)
-  deploy/          install.sh + systemd-Dienst
+  deploy/          install.sh, systemd-Dienst, cloudflared-setup.sh
 ```
 
 ### Datenmodell
@@ -33,7 +33,7 @@ Alle Regeln stehen in `pb_migrations/1765450000_init_s3_music.js` und werden vom
 Eine 4-stellige PIN hat 10.000 Möglichkeiten. Zwei Schichten:
 
 1. **Kontosperre** (`pb_hooks/lockout.pb.js`): nach 5 falschen PINs ist das Konto 15 Minuten gesperrt. Durchprobieren dauert so im Schnitt rund 10 Tage.
-2. **IP-Rate-Limit**: absichtlich großzügig (120 Logins/Minute), weil eine ganze Klasse über dieselbe Schul-IP kommt.
+2. **IP-Rate-Limit**: absichtlich großzügig (120 Logins/Minute pro IP), weil eine ganze Klasse über dieselbe Schul-IP kommt. Hinter dem Proxy zählt die echte Besucher-IP (`pb_hooks/proxy.pb.js`).
 
 Die PINs vergibt `create_accounts.py` zufällig. Gespeichert wird nur ein bcrypt-Hash.
 
@@ -45,30 +45,33 @@ sudo bash s3-music/app/deploy/install.sh
 sudo -u s3music /opt/s3-music/pocketbase superuser upsert DEINE@MAIL 'langes-passwort' --dir /opt/s3-music/pb_data
 ```
 
-Der Dienst läuft danach als `s3-music` (systemd) auf `127.0.0.1:8090` – nur lokal. Admin-Oberfläche: `http://127.0.0.1:8090/_/` (über Tailscale oder SSH-Tunnel: `ssh -L 8090:127.0.0.1:8090 n-1`).
+Der Dienst läuft danach als `s3-music` (systemd) auf `127.0.0.1:8090` – nur lokal. Admin-Oberfläche: `http://127.0.0.1:8090/_/` (über SSH-Tunnel: `ssh -L 8090:127.0.0.1:8090 n-1`, dann im Browser `http://127.0.0.1:8090/_/`).
 
 ### Von außen erreichbar machen
 
-**n-1 (zu Hause): Cloudflare Tunnel.** Kein offener Port am Router, HTTPS automatisch. Voraussetzung: Die Domain wir-fuer-lukas.com wird bei Cloudflare verwaltet.
+**n-1 (zu Hause): Cloudflare Tunnel.** Kein offener Port am Router, die Heim-IP bleibt verborgen, HTTPS macht Cloudflare.
 
 ```bash
-cloudflared tunnel login
-cloudflared tunnel create s3-music
-cloudflared tunnel route dns s3-music app.s3-music.wir-fuer-lukas.com
-# ~/.cloudflared/config.yml:  ingress: - hostname: app.s3-music.wir-fuer-lukas.com  service: http://127.0.0.1:8090
+sudo bash /opt/s3-music/repo/app/deploy/cloudflared-setup.sh
 ```
 
-Liegt die Domain nicht bei Cloudflare, ist der Hetzner-Weg unten die einfachere Lösung.
+Das Skript installiert `cloudflared`, meldet sich einmal im Browser bei Cloudflare an, legt den Tunnel `s3-music` an, setzt den DNS-Eintrag und startet den Dienst. Adresse: **https://s3-music-app.wir-fuer-lukas.com**. Einen anderen Namen setzt du mit `APP_HOST=… sudo -E bash …`.
+
+- **Nur eine Ebene unter der Domain:** Cloudflares kostenloses Zertifikat gilt für `*.wir-fuer-lukas.com`, aber nicht für `app.s3-music.wir-fuer-lukas.com`.
+- **Admin bleibt intern:** Der Tunnel blockt `/_/` und den Superuser-Login. Admin-Arbeit und `create_accounts.py` laufen auf dem n-1 selbst oder per `ssh -L 8090:127.0.0.1:8090 n-1`.
+- **Echte Besucher-IP:** `install.sh` setzt `S3_TRUSTED_PROXY_HEADER=CF-Connecting-IP`. So zählt das Rate-Limit jede IP einzeln (`pb_hooks/proxy.pb.js`).
 
 **Hetzner: Caddy als Reverse Proxy** (holt das HTTPS-Zertifikat selbst):
 
 ```
-app.s3-music.wir-fuer-lukas.com {
+s3-music-app.wir-fuer-lukas.com {
+    @admin path /_/* /api/collections/_superusers/*
+    respond @admin 404
     reverse_proxy 127.0.0.1:8090
 }
 ```
 
-DNS: `A`-Eintrag `app.s3-music` → IP des Hetzner-Servers. Wichtig hinter einem Proxy: Admin → Settings → „Trusted proxy“ auf `X-Forwarded-For` stellen, sonst sieht das Rate-Limit nur die Proxy-IP.
+Installation dort mit `PROXY_HEADER=X-Forwarded-For sudo -E bash app/deploy/install.sh`. DNS bei Cloudflare: `A`-Eintrag `s3-music-app` → IP des Hetzner-Servers, Proxy-Status „DNS only“ (sonst lieber den Tunnel auch dort verwenden).
 
 ## Betrieb
 

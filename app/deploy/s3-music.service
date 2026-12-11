@@ -8,6 +8,8 @@ Type=simple
 User=s3music
 Group=s3music
 WorkingDirectory=/opt/s3-music
+# Header mit der echten Besucher-IP (siehe pb_hooks/proxy.pb.js)
+Environment=S3_TRUSTED_PROXY_HEADER=__PROXY_HEADER__
 ExecStart=/opt/s3-music/pocketbase serve \
   --http=127.0.0.1:__PORT__ \
   --dir=/opt/s3-music/pb_data \

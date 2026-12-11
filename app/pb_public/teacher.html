@@ -15,7 +15,7 @@
 <body>
 <div class="bar"><div class="wrap">
   <a class="brand" href="/teacher.html">S3 <span>Musik</span> · Lehrkraft</a>
-  <nav><a href="/_/" target="_blank" rel="noopener">Admin (Freischalten, Konten)</a><button id="out">Abmelden</button></nav>
+  <nav><a href="/_/" target="_blank" rel="noopener" title="Nur lokal bzw. über SSH-Tunnel erreichbar">Admin (intern)</a><button id="out">Abmelden</button></nav>
 </div></div>
 <main class="wrap">
   <h1>Stand der Klasse</h1>
@@ -27,7 +27,7 @@
   <div id="grid"></div>
   <h2>Freigeschaltete Module</h2>
   <div id="unlocks"></div>
-  <p class="muted">Freischalten und Konten verwalten geht im Admin-Bereich: Sammlung <b>class_modules</b> → neuer Eintrag mit Klasse, Modul und optional Datum.</p>
+  <p class="muted">Freischalten und Konten verwalten geht im Admin-Bereich (aus Sicherheitsgründen nur intern erreichbar: <code>ssh -L 8090:127.0.0.1:8090 n-1</code>, dann <code>http://127.0.0.1:8090/_/</code>): Sammlung <b>class_modules</b> → neuer Eintrag mit Klasse, Modul und optional Datum.</p>
 </main>
 <script type="module">
 import { requireLogin, list, logout, esc } from "/assets/api.js";
