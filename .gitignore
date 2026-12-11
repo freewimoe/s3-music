@@ -1,0 +1,7 @@
+# Lösungen und Lehrer-PDFs bleiben lokal
+tools/private/
+teacher/
+# urheberrechtlich geschützte Vorlagen (Notenblätter, Artikel)
+sources/
+*.docx
+__pycache__/
