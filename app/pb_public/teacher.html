@@ -44,6 +44,8 @@ const sel = document.getElementById("cls");
 sel.innerHTML = classes.map((c) => `<option value="${c.id}">${esc(c.name)} (${esc(c.school_year)})</option>`).join("");
 sel.onchange = () => show(sel.value);
 if (classes.length) show(classes[0].id);
+else document.getElementById("grid").innerHTML =
+  `<p class="muted">Noch keine Klassen. Konten legst du auf dem Server mit <code>app/tools/create_accounts.py</code> an (CSV mit <code>username,class</code>); die Klassen entstehen dabei automatisch.</p>`;
 
 async function show(classId) {
   const [students, unlocks] = await Promise.all([
