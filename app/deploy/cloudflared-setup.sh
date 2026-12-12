@@ -5,7 +5,7 @@
 #   Cloudflare-Dashboard verwaltet. Dann NICHTS installieren, sondern im
 #   Dashboard eine Route ergänzen:
 #     Zero Trust → Networks → Tunnels → <Tunnel> → Published application routes
-#     Hostname s3-music-app.esk-music.de  →  HTTP  127.0.0.1:8090
+#     Hostname s3-music-app.wir-fuer-lukas.com  →  HTTP  127.0.0.1:8090
 #   Dieses Skript erkennt den Fall und bricht ab, ohne etwas zu ändern.
 #
 # Fall B: Noch kein Tunnel auf dem Rechner. Dann legt das Skript einen
@@ -18,7 +18,7 @@
 # überschrieben. Das ist hier behoben: Bei vorhandenem Tunnel wird nichts geändert.
 set -euo pipefail
 
-APP_HOST="${APP_HOST:-s3-music-app.esk-music.de}"
+APP_HOST="${APP_HOST:-s3-music-app.wir-fuer-lukas.com}"
 TUNNEL="${TUNNEL:-s3-music}"
 PORT="${PORT:-8090}"
 CONF_DIR=/etc/cloudflared
