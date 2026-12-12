@@ -9,7 +9,7 @@ Technik: [PocketBase](https://pocketbase.io) (ein Programm: Datenbank SQLite, RE
 ```
 app/
   pb_migrations/   Datenmodell und API-Regeln (versioniert, werden beim Start angewendet)
-  pb_hooks/        Server-Logik in JavaScript: Kontosperre, echte IP hinter dem Proxy
+  pb_hooks/        Server-Logik in JavaScript: Kontosperre, echte IP hinter dem Proxy, Admin nur lokal
   pb_public/       Oberfläche: Login, Mein Bereich, Modul-Host, Lehrer-Übersicht
     modules/quiz/  Quiz-Engine + Fragensätze (sets/*.json)
   tools/           create_accounts.py (Konten aus CSV), test_rules.py (Regeltests)
@@ -49,29 +49,22 @@ Der Dienst läuft danach als `s3-music` (systemd) auf `127.0.0.1:8090` – nur l
 
 ### Von außen erreichbar machen
 
-**n-1 (zu Hause): Cloudflare Tunnel.** Kein offener Port am Router, die Heim-IP bleibt verborgen, HTTPS macht Cloudflare.
+**n-1 (zu Hause): vorhandener Cloudflare Tunnel `wfl-services`.** Kein zweiter Tunnel, kein offener Port. Im Cloudflare-Dashboard: *Zero Trust → Networks → Tunnels → wfl-services → Published application routes → Add*: Hostname `s3-music-app.esk-music.de`, Service `HTTP 127.0.0.1:8090`. Der Tunnel übernimmt die Route ohne Neustart. Adresse: **https://s3-music-app.esk-music.de**.
 
-```bash
-sudo bash /opt/s3-music/repo/app/deploy/cloudflared-setup.sh
-```
-
-Das Skript installiert `cloudflared`, meldet sich einmal im Browser bei Cloudflare an, legt den Tunnel `s3-music` an, setzt den DNS-Eintrag und startet den Dienst. Adresse: **https://s3-music-app.wir-fuer-lukas.com**. Einen anderen Namen setzt du mit `APP_HOST=… sudo -E bash …`.
-
-- **Nur eine Ebene unter der Domain:** Cloudflares kostenloses Zertifikat gilt für `*.wir-fuer-lukas.com`, aber nicht für `app.s3-music.wir-fuer-lukas.com`.
-- **Admin bleibt intern:** Der Tunnel blockt `/_/` und den Superuser-Login. Admin-Arbeit und `create_accounts.py` laufen auf dem n-1 selbst oder per `ssh -L 8090:127.0.0.1:8090 n-1`.
+- **Nur eine Ebene unter der Domain:** Cloudflares kostenloses Zertifikat gilt für `*.esk-music.de`, aber nicht für tiefere Namen wie `app.s3-music.esk-music.de`.
+- **Admin bleibt intern:** `pb_hooks/admin_guard.pb.js` beantwortet `/_/` und den Superuser-Login mit 404, sobald eine Anfrage über den Proxy kommt. Admin-Arbeit und `create_accounts.py` laufen auf dem n-1 selbst oder per `ssh -L 8090:127.0.0.1:8090 n-1`.
 - **Echte Besucher-IP:** `install.sh` setzt `S3_TRUSTED_PROXY_HEADER=CF-Connecting-IP`. So zählt das Rate-Limit jede IP einzeln (`pb_hooks/proxy.pb.js`).
+- Rechner ohne Tunnel: `app/deploy/cloudflared-setup.sh` legt einen an. Ist schon einer vorhanden, ändert das Skript nichts und zeigt nur die Dashboard-Schritte.
 
 **Hetzner: Caddy als Reverse Proxy** (holt das HTTPS-Zertifikat selbst):
 
 ```
-s3-music-app.wir-fuer-lukas.com {
-    @admin path /_/* /api/collections/_superusers/*
-    respond @admin 404
+s3-music-app.esk-music.de {
     reverse_proxy 127.0.0.1:8090
 }
 ```
 
-Installation dort mit `PROXY_HEADER=X-Forwarded-For sudo -E bash app/deploy/install.sh`. DNS bei Cloudflare: `A`-Eintrag `s3-music-app` → IP des Hetzner-Servers, Proxy-Status „DNS only“ (sonst lieber den Tunnel auch dort verwenden).
+Installation dort mit `PROXY_HEADER=X-Forwarded-For sudo -E bash app/deploy/install.sh`. DNS bei Cloudflare (Zone esk-music.de): `A`-Eintrag `s3-music-app` → IP des Hetzner-Servers, Proxy-Status „DNS only“ (sonst lieber den Tunnel auch dort verwenden).
 
 ## Betrieb
 

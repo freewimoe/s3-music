@@ -14,7 +14,7 @@ Jedes Fact Sheet enthält Steckbrief, Hintergrund und Entstehung, musikalische G
 
 ## Lernbereich mit Login
 
-Im Ordner [`app/`](app/README.md) liegt der Lernbereich: Schüler melden sich mit Teams-Kürzel und PIN an, machen Quizze und sehen ihren Stand. Module werden pro Klasse freigeschaltet, eigene Werkzeuge lassen sich über eine kleine Schnittstelle anbinden ([MODULES.md](app/MODULES.md)). Läuft mit PocketBase auf eigenem Server (zunächst n-1, später Hetzner) unter https://s3-music-app.wir-fuer-lukas.com.
+Im Ordner [`app/`](app/README.md) liegt der Lernbereich: Schüler melden sich mit Teams-Kürzel und PIN an, machen Quizze und sehen ihren Stand. Module werden pro Klasse freigeschaltet, eigene Werkzeuge lassen sich über eine kleine Schnittstelle anbinden ([MODULES.md](app/MODULES.md)). Läuft mit PocketBase auf eigenem Server (zunächst n-1, später Hetzner) unter https://s3-music-app.esk-music.de.
 
 ## Aufbau
 
@@ -46,7 +46,7 @@ Liegen die Lösungsdateien in `tools/private/`, entstehen zusätzlich die Lehrer
 ## Veröffentlichung
 
 - **Öffentliche Seiten** (Fact Sheets): GitHub Pages (Branch `main`, Ordner `/`) unter s3-music.wir-fuer-lukas.com. DNS bei Cloudflare: `s3-music CNAME freewimoe.github.io` mit Proxy-Status **„DNS only“** (graue Wolke) – sonst kann GitHub kein HTTPS-Zertifikat ausstellen.
-- **Lernbereich mit Login**: https://s3-music-app.wir-fuer-lukas.com, PocketBase auf dem n-1 hinter einem Cloudflare Tunnel (siehe [app/README.md](app/README.md)).
+- **Lernbereich mit Login**: https://s3-music-app.esk-music.de, PocketBase auf dem n-1 hinter einem Cloudflare Tunnel (siehe [app/README.md](app/README.md)).
 
 ## Lizenz
 
